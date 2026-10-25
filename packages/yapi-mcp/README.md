@@ -539,3 +539,16 @@ YAPI_LOG_LEVEL=info         # 日志级别：debug, info, warn, error, none
 | 团队共享 | npx + 环境变量        | 配置统一，易于管理 |
 | 开发调试 | 本地安装 + SSE 模式   | 便于调试和修改代码 |
 | 企业部署 | 本地安装 + stdio 模式 | 性能更好，更稳定   |
+
+### LDAP 登录
+
+```bash
+yapi config init --base-url=http://yapi.example.com --auth-mode=global --login-type=ldap
+yapi login --email='LDAP账号或邮箱' --password='LDAP密码'
+yapi whoami
+```
+
+`login_type` 会保存到 `~/.yapi/config.toml`，后续请求在登录态过期时也使用 LDAP 重新登录。
+普通账号默认使用 `site`，可通过 `--login-type=site` 切回。LDAP 使用
+`POST /api/user/login_by_ldap`，请求体为 `email` 和 `password`。
+密码保存在本机配置中，权限为 `600`；命令行密码可能被终端历史记录。

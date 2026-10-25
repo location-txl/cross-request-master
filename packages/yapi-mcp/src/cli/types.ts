@@ -7,6 +7,7 @@ export type Options = {
   token?: string;
   projectId?: string;
   authMode?: string;
+  loginType?: string;
   browser?: boolean;
   email?: string;
   password?: string;
@@ -43,6 +44,7 @@ export type DocsSyncOptions = {
   token?: string;
   projectId?: string;
   authMode?: string;
+  loginType?: string;
   email?: string;
   password?: string;
   cookie?: string;
@@ -164,7 +166,7 @@ export type DocsSyncBindArgs = {
 
 export type ConfigInitOptions = Pick<
   Options,
-  "baseUrl" | "email" | "password" | "token" | "projectId" | "skillUpdateReminder"
+  "baseUrl" | "loginType" | "email" | "password" | "token" | "projectId" | "skillUpdateReminder"
 >;
 
 export type SimpleRequestResult = {

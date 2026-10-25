@@ -61,8 +61,8 @@ function pickCookieExpiresAt(setCookie: string[] | undefined, key: string): numb
   for (const item of setCookie) {
     const trimmed = String(item || "").trim();
     if (!trimmed.startsWith(prefix)) continue;
-    const parts = trimmed.split(";").map(s => s.trim());
-    const expiresPart = parts.find(p => /^expires=/i.test(p));
+    const parts = trimmed.split(";").map((s) => s.trim());
+    const expiresPart = parts.find((p) => /^expires=/i.test(p));
     if (!expiresPart) return undefined;
     const dateStr = expiresPart.split("=").slice(1).join("=");
     const ts = Date.parse(dateStr);
@@ -73,6 +73,7 @@ function pickCookieExpiresAt(setCookie: string[] | undefined, key: string): numb
 
 export class YApiAuthService {
   private readonly baseUrl: string;
+  private readonly loginType: string;
   private readonly email: string;
   private readonly password: string;
   private readonly logger: Logger;
@@ -87,17 +88,32 @@ export class YApiAuthService {
     email: string,
     password: string,
     logLevel: string = "info",
-    options: { timeoutMs?: number; maxContentLength?: number; maxBodyLength?: number; maxHtmlBytes?: number } = {},
+    options: {
+      loginType?: string;
+      timeoutMs?: number;
+      maxContentLength?: number;
+      maxBodyLength?: number;
+      maxHtmlBytes?: number;
+    } = {},
   ) {
     this.baseUrl = baseUrl.replace(/\/+$/, "");
+    this.loginType = options.loginType || "site";
+    if (!["site", "ldap"].includes(this.loginType))
+      throw new Error("invalid login type (use site or ldap)");
     this.email = email;
     this.password = password;
     this.logger = new Logger("YApiAuthService", logLevel);
     this.cache = new YApiAuthCache(this.baseUrl, logLevel);
     this.httpTimeoutMs = Number.isFinite(options.timeoutMs) ? Number(options.timeoutMs) : 15_000;
-    this.httpMaxContentLength = Number.isFinite(options.maxContentLength) ? Number(options.maxContentLength) : 10 * 1024 * 1024;
-    this.httpMaxBodyLength = Number.isFinite(options.maxBodyLength) ? Number(options.maxBodyLength) : 10 * 1024 * 1024;
-    this.httpMaxHtmlBytes = Number.isFinite(options.maxHtmlBytes) ? Number(options.maxHtmlBytes) : 2 * 1024 * 1024;
+    this.httpMaxContentLength = Number.isFinite(options.maxContentLength)
+      ? Number(options.maxContentLength)
+      : 10 * 1024 * 1024;
+    this.httpMaxBodyLength = Number.isFinite(options.maxBodyLength)
+      ? Number(options.maxBodyLength)
+      : 10 * 1024 * 1024;
+    this.httpMaxHtmlBytes = Number.isFinite(options.maxHtmlBytes)
+      ? Number(options.maxHtmlBytes)
+      : 2 * 1024 * 1024;
   }
 
   loadCachedProjectTokens(): Map<string, string> {
@@ -129,7 +145,7 @@ export class YApiAuthService {
     try {
       this.logger.info("正在登录 YApi 以刷新全局登录态（Cookie）...");
       const response = await axios.post(
-        `${this.baseUrl}/api/user/login`,
+        `${this.baseUrl}/api/user/${this.loginType === "ldap" ? "login_by_ldap" : "login"}`,
         { email: this.email, password: this.password },
         {
           headers: { "Content-Type": "application/json;charset=UTF-8" },
@@ -182,7 +198,10 @@ export class YApiAuthService {
     try {
       const url = `${this.baseUrl}${endpoint}`;
       const cookie = this.getCookieHeader(session);
-      const headers: Record<string, string> = { Cookie: cookie, Accept: "application/json, text/plain, */*" };
+      const headers: Record<string, string> = {
+        Cookie: cookie,
+        Accept: "application/json, text/plain, */*",
+      };
       const res =
         method === "GET"
           ? await axios.get(url, {
@@ -252,7 +271,7 @@ export class YApiAuthService {
     await tryFetch("/api/group/list");
 
     const seen = new Set<string>();
-    return groups.filter(g => {
+    return groups.filter((g) => {
       const id = String(g?._id ?? g?.id ?? "");
       if (!id || seen.has(id)) return false;
       seen.add(id);
@@ -284,13 +303,21 @@ export class YApiAuthService {
   }
 
   private async getProjectDetail(session: YApiSessionCookie, projectId: string): Promise<any> {
-    const res = await this.cookieRequest<any>("GET", "/api/project/get", session, { params: { id: projectId } });
+    const res = await this.cookieRequest<any>("GET", "/api/project/get", session, {
+      params: { id: projectId },
+    });
     if (res?.errcode !== 0) throw new Error(res?.errmsg || "获取项目详情失败");
     return res.data;
   }
 
-  private async getProjectTokenFromSettingPage(session: YApiSessionCookie, projectId: string): Promise<string | undefined> {
-    const html = await this.cookieRequestText(`/project/${encodeURIComponent(projectId)}/setting`, session);
+  private async getProjectTokenFromSettingPage(
+    session: YApiSessionCookie,
+    projectId: string,
+  ): Promise<string | undefined> {
+    const html = await this.cookieRequestText(
+      `/project/${encodeURIComponent(projectId)}/setting`,
+      session,
+    );
     const tokenRegexes = [
       /(?:project\s*token|项目\s*token|token)\s*[:：]\s*([a-zA-Z0-9_-]{24,128})/i,
       /name\s*=\s*"token"[\s\S]{0,200}?value\s*=\s*"([a-zA-Z0-9_-]{24,128})"/i,
@@ -303,7 +330,9 @@ export class YApiAuthService {
     return undefined;
   }
 
-  async listAccessibleProjects(options: { forceLogin?: boolean } = {}): Promise<{ groups: any[]; projects: any[] }> {
+  async listAccessibleProjects(
+    options: { forceLogin?: boolean } = {},
+  ): Promise<{ groups: any[]; projects: any[] }> {
     const session = await this.login(Boolean(options.forceLogin));
     const groups = await this.listGroups(session);
     const projects: any[] = [];
@@ -331,7 +360,12 @@ export class YApiAuthService {
 
   async refreshProjectTokens(
     options: { forceLogin?: boolean } = {},
-  ): Promise<{ tokens: Map<string, string>; projects: any[]; groups: any[]; cookieHeader: string }> {
+  ): Promise<{
+    tokens: Map<string, string>;
+    projects: any[];
+    groups: any[];
+    cookieHeader: string;
+  }> {
     const session = await this.login(Boolean(options.forceLogin));
     const cookieHeader = this.getCookieHeader(session);
     const groups = await this.listGroups(session);

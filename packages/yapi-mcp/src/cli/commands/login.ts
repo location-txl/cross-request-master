@@ -21,7 +21,12 @@ export async function runLogin(options: Options): Promise<number> {
   let password = options.password || config.password || "";
   const projectId = options.projectId || config.project_id || "";
   const token = options.token || config.token || "";
-  let updated = false;
+  const loginType = options.loginType || config.login_type || "site";
+  if (!["site", "ldap"].includes(loginType)) {
+    console.error("invalid --login-type (use site or ldap)");
+    return 2;
+  }
+  let updated = Boolean(options.baseUrl || options.email || options.password || options.loginType);
 
   if (!baseUrl) {
     if (!process.stdin.isTTY || !process.stdout.isTTY) {
@@ -53,9 +58,12 @@ export async function runLogin(options: Options): Promise<number> {
       return 2;
     }
 
-    const shouldWriteConfig = updated || !fs.existsSync(configPath) || config.auth_mode !== "global";
+    const shouldWriteConfig =
+      updated || !fs.existsSync(configPath) || config.auth_mode !== "global";
     if (shouldWriteConfig) {
       const mergedConfig: Record<string, string> = {
+        ...config,
+        login_type: loginType,
         base_url: baseUrl,
         auth_mode: "global",
         email,
@@ -72,6 +80,7 @@ export async function runLogin(options: Options): Promise<number> {
 
   try {
     const authService = new YApiAuthService(baseUrl, email, password, "warn", {
+      loginType: options.loginType || config.login_type,
       timeoutMs: options.timeout || 30000,
     });
     await authService.getCookieHeaderWithLogin({ forceLogin: true });
@@ -83,6 +92,8 @@ export async function runLogin(options: Options): Promise<number> {
   const shouldWriteConfig = updated || !fs.existsSync(configPath) || config.auth_mode !== "global";
   if (shouldWriteConfig) {
     const mergedConfig: Record<string, string> = {
+      ...config,
+      login_type: loginType,
       base_url: baseUrl,
       auth_mode: "global",
       email,

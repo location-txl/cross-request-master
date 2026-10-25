@@ -288,18 +288,18 @@ function buildMissingBindingDirMessage(
       lines.push("其它候选：");
       lines.push(...others);
     }
-    lines.push(
-      `hint: yapi docs-sync bind update --name ${bindingName} --dir ${top.relativeDir}`,
-    );
+    lines.push(`hint: yapi docs-sync bind update --name ${bindingName} --dir ${top.relativeDir}`);
   } else {
-    lines.push(
-      `hint: yapi docs-sync bind update --name ${bindingName} --dir <new-relative-path>`,
-    );
+    lines.push(`hint: yapi docs-sync bind update --name ${bindingName} --dir <new-relative-path>`);
   }
   return lines.join("\n");
 }
 
-function getBindingBaseDir(homeDir: string, rootDir: string, cwd: string): {
+function getBindingBaseDir(
+  homeDir: string,
+  rootDir: string,
+  cwd: string,
+): {
   baseDir: string;
   gitRoot: string | null;
   usedGitRoot: boolean;
@@ -383,9 +383,7 @@ function resolveSourceFiles(dirPath: string, mapping: DocsSyncMapping): string[]
         `⚠️ 检测到 ${droppedFile} 与同名 .html 共存，将上传 .html 版本；建议删除 ${droppedFile}。`,
       );
     }
-    return kept
-      .map((entry) => path.join(dirPath, entry.file))
-      .sort((a, b) => a.localeCompare(b));
+    return kept.map((entry) => path.join(dirPath, entry.file)).sort((a, b) => a.localeCompare(b));
   }
   return sources.map((source) => {
     const resolved = path.isAbsolute(source) ? source : path.resolve(dirPath, source);
@@ -558,8 +556,7 @@ function buildDocsSyncPayloadTooLargeMessage(
   }
   attempts.forEach((attempt) => {
     if (attempt.mode === "default") return;
-    const label =
-      attempt.mode === "classic" ? "--mermaid-classic" : "--no-mermaid";
+    const label = attempt.mode === "classic" ? "--mermaid-classic" : "--no-mermaid";
     if (attempt.payloadBytes && attempt.htmlBytes) {
       lines.push(
         `- retry with ${label}: payload=${formatBytes(attempt.payloadBytes)} html=${formatBytes(attempt.htmlBytes)}`,
@@ -571,7 +568,9 @@ function buildDocsSyncPayloadTooLargeMessage(
   });
   lines.push("- suggestion: run `yapi docs-sync --dry-run ...` to preview all files before upload");
   lines.push("- suggestion: split oversized Mermaid diagrams or move them into separate docs");
-  lines.push("- suggestion: if even `--no-mermaid` still hits 413, the remaining limit is on the YApi server/proxy side");
+  lines.push(
+    "- suggestion: if even `--no-mermaid` still hits 413, the remaining limit is on the YApi server/proxy side",
+  );
   return lines.join("\n");
 }
 
@@ -620,7 +619,6 @@ function resolveRetryModes(
   if (mode === "classic") return ["no-mermaid"];
   return [];
 }
-
 
 async function addInterface(
   title: string,
@@ -697,7 +695,7 @@ export async function syncDocsDir(
   const hasTarget = Boolean(mapping.project_id && mapping.catid);
   if (!hasTarget && !options.dryRun) {
     throw new Error(
-      "缺少 project_id/catid。请先绑定或配置：yapi docs-sync bind add --name <binding> --dir <path> --project-id <id> --catid <id>，或在目录下添加 .yapi.json，或设置环境变量 YAPI_PROJECT_ID/YAPI_CATID。"
+      "缺少 project_id/catid。请先绑定或配置：yapi docs-sync bind add --name <binding> --dir <path> --project-id <id> --catid <id>，或在目录下添加 .yapi.json，或设置环境变量 YAPI_PROJECT_ID/YAPI_CATID。",
     );
   }
 
@@ -745,8 +743,7 @@ export async function syncDocsDir(
     }
 
     const logPrefix = `[docs-sync:${relName}]`;
-    const hasMermaidBlocks =
-      doc.kind === "markdown" && /```mermaid\s*\r?\n/i.test(doc.raw);
+    const hasMermaidBlocks = doc.kind === "markdown" && /```mermaid\s*\r?\n/i.test(doc.raw);
     const rememberedMode =
       !options.noMermaid && options.mermaidLook === "handDrawn"
         ? mapping.file_render_modes?.[relName]
@@ -754,7 +751,9 @@ export async function syncDocsDir(
     let appliedMode = resolveInitialRenderMode(options, rememberedMode);
     let effectiveOptions = resolveDocsSyncOptionsForMode(options, appliedMode);
     if (rememberedMode) {
-      console.log(`${logPrefix} using remembered fallback: ${resolveRenderModeLabel(appliedMode)}.`);
+      console.log(
+        `${logPrefix} using remembered fallback: ${resolveRenderModeLabel(appliedMode)}.`,
+      );
     }
 
     let contentHash = buildDocsSyncHash(doc, effectiveOptions);
@@ -767,11 +766,7 @@ export async function syncDocsDir(
         : undefined;
     const shouldSyncTitle = Boolean(titleToUpdate);
     const shouldSkipUnchanged =
-      !options.force &&
-      docId &&
-      previousHash &&
-      previousHash === contentHash &&
-      !shouldSyncTitle;
+      !options.force && docId && previousHash && previousHash === contentHash && !shouldSyncTitle;
 
     if (shouldSkipUnchanged && !options.dryRun) {
       skipped += 1;
@@ -792,7 +787,13 @@ export async function syncDocsDir(
     const payloadObject =
       docId && action !== "create"
         ? buildUpdatePayload(docId, titleToUpdate, buildPayloadMarkdownField(doc), html)
-        : buildAddPayload({}, desiredTitle, apiPath, Number(mapping.catid || 0), Number(mapping.project_id || 0));
+        : buildAddPayload(
+            {},
+            desiredTitle,
+            apiPath,
+            Number(mapping.catid || 0),
+            Number(mapping.project_id || 0),
+          );
     const preview: DocsSyncPreviewItem = {
       fileName: relName,
       action,
@@ -829,7 +830,13 @@ export async function syncDocsDir(
               );
               retryAttempt.payloadBytes = Buffer.byteLength(JSON.stringify(retryPayload), "utf8");
               retryAttempt.htmlBytes = Buffer.byteLength(retryResult.html, "utf8");
-              await updateInterface(docId, titleToUpdate, buildPayloadMarkdownField(doc), retryResult.html, request);
+              await updateInterface(
+                docId,
+                titleToUpdate,
+                buildPayloadMarkdownField(doc),
+                retryResult.html,
+                request,
+              );
               html = retryResult.html;
               mermaidFailed = retryResult.mermaidFailed;
               diagramFailed = retryResult.diagramFailed;
@@ -1058,8 +1065,9 @@ export async function runDocsSyncBindings(action: string, args: DocsSyncBindArgs
     const fileLastSyncedAt =
       (binding as DocsSyncBinding & { file_last_synced_at?: Record<string, string> })
         .file_last_synced_at || {};
-    const fileNames = Array.from(new Set([...Object.keys(fileDocIds), ...Object.keys(fileHashes)]))
-      .sort((a, b) => a.localeCompare(b));
+    const fileNames = Array.from(
+      new Set([...Object.keys(fileDocIds), ...Object.keys(fileHashes)]),
+    ).sort((a, b) => a.localeCompare(b));
     const files = fileNames.reduce<Record<string, Record<string, string | number>>>(
       (result, fileName) => {
         const entry: Record<string, string | number> = {};
@@ -1174,7 +1182,9 @@ export async function runDocsSyncBindings(action: string, args: DocsSyncBindArgs
   if (gitRoot) {
     console.log(`git_root=${gitRoot}`);
   } else if (isGlobalDocsSyncHome(homeDir)) {
-    console.warn("warning: no git root detected, relative --dir was resolved from current working directory");
+    console.warn(
+      "warning: no git root detected, relative --dir was resolved from current working directory",
+    );
   }
   return 0;
 }
@@ -1456,6 +1466,7 @@ export async function runDocsSync(options: DocsSyncOptions): Promise<number> {
     const authService =
       authMode === "global"
         ? new YApiAuthService(baseUrl, email || "", password || "", "warn", {
+            loginType: options.loginType || config.login_type,
             timeoutMs: options.timeout || 30000,
           })
         : null;

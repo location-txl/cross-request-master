@@ -22,7 +22,9 @@ export function parseKeyValue(raw: string): [string, string] {
 }
 
 export function parseQueryArg(raw: string): [string, string][] {
-  const trimmed = String(raw || "").trim().replace(/^\?/, "");
+  const trimmed = String(raw || "")
+    .trim()
+    .replace(/^\?/, "");
   if (!trimmed) throw new Error("expected key=value");
   if (!trimmed.includes("&")) return [parseKeyValue(trimmed)];
   const items = Array.from(new URLSearchParams(trimmed).entries()).filter(([key]) => Boolean(key));
@@ -345,7 +347,8 @@ export async function loginByBrowserAndReadCookie(
 
   const yapiUid = String(uidCookie?.value || "").trim() || undefined;
   const expiresAt =
-    normalizeCookieExpiresMs(tokenCookie?.expiresAt) ?? normalizeCookieExpiresMs(tokenCookie?.expires);
+    normalizeCookieExpiresMs(tokenCookie?.expiresAt) ??
+    normalizeCookieExpiresMs(tokenCookie?.expires);
   return { yapiToken, yapiUid, expiresAt };
 }
 
@@ -356,7 +359,15 @@ export function escapeTomlValue(value: string): string {
 }
 
 export function formatToml(config: Record<string, string>): string {
-  const orderedKeys = ["base_url", "auth_mode", "email", "password", "token", "project_id"];
+  const orderedKeys = [
+    "base_url",
+    "auth_mode",
+    "login_type",
+    "email",
+    "password",
+    "token",
+    "project_id",
+  ];
   const lines = ["# YApi CLI config"];
   for (const key of orderedKeys) {
     const value = config[key] || "";
@@ -367,7 +378,8 @@ export function formatToml(config: Record<string, string>): string {
 
 export function writeConfig(filePath: string, config: Record<string, string>): void {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, formatToml(config), "utf8");
+  fs.writeFileSync(filePath, formatToml(config), { encoding: "utf8", mode: 0o600 });
+  fs.chmodSync(filePath, 0o600);
 }
 
 export function promptText(question: string): Promise<string> {
@@ -441,6 +453,7 @@ export async function initConfigIfMissing(
   const config: Record<string, string> = {
     base_url: baseUrl || "",
     auth_mode: "global",
+    login_type: options.loginType || "site",
     email: email || "",
     password: password || "",
     token: options.token || "",

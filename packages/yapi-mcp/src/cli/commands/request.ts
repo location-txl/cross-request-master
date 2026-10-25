@@ -96,6 +96,7 @@ export async function runRequest(options: Options): Promise<number> {
   const authService =
     authMode === "global"
       ? new YApiAuthService(authBaseUrl, email || "", password || "", "warn", {
+          loginType: options.loginType || config.login_type,
           timeoutMs: options.timeout || 30000,
         })
       : null;

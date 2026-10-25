@@ -55,6 +55,7 @@ export async function runSimpleRequest(
   const authService =
     authMode === "global"
       ? new YApiAuthService(baseUrl, email || "", password || "", "warn", {
+          loginType: options.loginType || config.login_type,
           timeoutMs: options.timeout || 30000,
         })
       : null;

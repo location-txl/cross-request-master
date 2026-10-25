@@ -47,6 +47,7 @@ function toOptions(argv: Record<string, unknown>): Options {
     loginUrl: (argv.loginUrl || argv["login-url"]) as string | undefined,
     token: argv.token as string | undefined,
     projectId: (argv.projectId || argv["project-id"]) as string | undefined,
+    loginType: (argv.loginType || argv["login-type"]) as string | undefined,
     authMode: (argv.authMode || argv["auth-mode"]) as string | undefined,
     browser: argv.browser as boolean | undefined,
     email: argv.email as string | undefined,
@@ -56,8 +57,16 @@ function toOptions(argv: Record<string, unknown>): Options {
     method: argv.method as string | undefined,
     path: argv.path as string | undefined,
     url: argv.url as string | undefined,
-    query: argv.query ? (Array.isArray(argv.query) ? argv.query as string[] : [argv.query as string]) : [],
-    header: argv.header ? (Array.isArray(argv.header) ? argv.header as string[] : [argv.header as string]) : [],
+    query: argv.query
+      ? Array.isArray(argv.query)
+        ? (argv.query as string[])
+        : [argv.query as string]
+      : [],
+    header: argv.header
+      ? Array.isArray(argv.header)
+        ? (argv.header as string[])
+        : [argv.header as string]
+      : [],
     data: argv.data as string | undefined,
     dataFile: (argv.dataFile || argv["data-file"]) as string | undefined,
     timeout: argv.timeout as number | undefined,
@@ -73,14 +82,17 @@ function toOptions(argv: Record<string, unknown>): Options {
     noUpdate: (argv.noUpdate || argv["no-update"]) as boolean | undefined,
     q: argv.q as string | undefined,
     noPretty: (argv.noPretty || argv["no-pretty"]) as boolean | undefined,
-    skillUpdateReminder:
-      (argv.skillUpdateReminder || argv["skill-update-reminder"]) as string | undefined,
+    skillUpdateReminder: (argv.skillUpdateReminder || argv["skill-update-reminder"]) as
+      | string
+      | undefined,
   };
 }
 
 function toDocsSyncOptions(argv: Record<string, unknown>): DocsSyncOptions {
   const rawDirs = argv.dir
-    ? (Array.isArray(argv.dir) ? argv.dir as string[] : [argv.dir as string])
+    ? Array.isArray(argv.dir)
+      ? (argv.dir as string[])
+      : [argv.dir as string]
     : [];
   const positionalDirs = Array.isArray(argv._)
     ? (argv._ as (string | number)[]).map(String).filter((s: string) => s && s !== "docs-sync")
@@ -91,6 +103,7 @@ function toDocsSyncOptions(argv: Record<string, unknown>): DocsSyncOptions {
     baseUrl: (argv.baseUrl || argv["base-url"]) as string | undefined,
     token: argv.token as string | undefined,
     projectId: (argv.projectId || argv["project-id"]) as string | undefined,
+    loginType: (argv.loginType || argv["login-type"]) as string | undefined,
     authMode: (argv.authMode || argv["auth-mode"]) as string | undefined,
     email: argv.email as string | undefined,
     password: argv.password as string | undefined,
@@ -98,9 +111,15 @@ function toDocsSyncOptions(argv: Record<string, unknown>): DocsSyncOptions {
     tokenParam: (argv.tokenParam || argv["token-param"]) as string | undefined,
     timeout: argv.timeout as number | undefined,
     dirs: rawDirs.length ? rawDirs : positionalDirs,
-    bindings: argv.binding ? (Array.isArray(argv.binding) ? argv.binding as string[] : [argv.binding as string]) : [],
+    bindings: argv.binding
+      ? Array.isArray(argv.binding)
+        ? (argv.binding as string[])
+        : [argv.binding as string]
+      : [],
     sourceFiles: argv["source-file"]
-      ? (Array.isArray(argv["source-file"]) ? argv["source-file"] as string[] : [argv["source-file"] as string])
+      ? Array.isArray(argv["source-file"])
+        ? (argv["source-file"] as string[])
+        : [argv["source-file"] as string]
       : [],
     dryRun: (argv.dryRun || argv["dry-run"]) as boolean | undefined,
     noMermaid: (argv.noMermaid || argv["no-mermaid"]) as boolean | undefined,
@@ -115,11 +134,24 @@ function toDocsSyncOptions(argv: Record<string, unknown>): DocsSyncOptions {
 function toDocsSyncBindArgs(argv: Record<string, unknown>): DocsSyncBindArgs {
   return {
     name: (argv.name || argv.binding) as string | undefined,
-    dir: argv.dir ? (Array.isArray(argv.dir) ? argv.dir[0] as string : argv.dir as string) : undefined,
+    dir: argv.dir
+      ? Array.isArray(argv.dir)
+        ? (argv.dir[0] as string)
+        : (argv.dir as string)
+      : undefined,
     projectId: argv["project-id"] !== undefined ? Number(argv["project-id"]) : undefined,
-    catId: argv.catid !== undefined ? Number(argv.catid) : (argv["cat-id"] !== undefined ? Number(argv["cat-id"]) : undefined),
+    catId:
+      argv.catid !== undefined
+        ? Number(argv.catid)
+        : argv["cat-id"] !== undefined
+          ? Number(argv["cat-id"])
+          : undefined,
     templateId: argv["template-id"] !== undefined ? Number(argv["template-id"]) : undefined,
-    sourceFiles: argv["source-file"] ? (Array.isArray(argv["source-file"]) ? argv["source-file"] as string[] : [argv["source-file"] as string]) : [],
+    sourceFiles: argv["source-file"]
+      ? Array.isArray(argv["source-file"])
+        ? (argv["source-file"] as string[])
+        : [argv["source-file"] as string]
+      : [],
     clearSourceFiles: argv["clear-source-files"] as boolean | undefined,
   };
 }
@@ -139,10 +171,7 @@ async function fetchLatestVersion(timeoutMs: number): Promise<string | null> {
   }
 }
 
-async function checkForUpdates(options: {
-  noUpdate?: boolean;
-  skip?: boolean;
-}): Promise<void> {
+async function checkForUpdates(options: { noUpdate?: boolean; skip?: boolean }): Promise<void> {
   if (options.skip || options.noUpdate) return;
   if (process.env.YAPI_NO_UPDATE_CHECK === "1") return;
   if (process.env.CI === "1") return;
@@ -171,7 +200,9 @@ async function checkForUpdates(options: {
   }
 
   const shouldNotify =
-    cache.lastNotified !== latest || !cache.lastNotifiedAt || now - cache.lastNotifiedAt > UPDATE_CHECK_TTL_MS;
+    cache.lastNotified !== latest ||
+    !cache.lastNotifiedAt ||
+    now - cache.lastNotifiedAt > UPDATE_CHECK_TTL_MS;
   if (shouldNotify) {
     console.warn(
       `update available: ${currentVersion} -> ${latest}. Run: npm install -g @leeguoo/yapi-mcp@latest`,
@@ -224,7 +255,6 @@ function warnIfInstalledSkillsOutdated(options: { skip?: boolean }): void {
 // --- main ---
 
 export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
-
   // Pre-parse for update check flags
   const hasHelp = rawArgs.includes("-h") || rawArgs.includes("--help");
   const hasVersion = rawArgs.includes("-V") || rawArgs.includes("--version");
@@ -258,6 +288,11 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
           .positional("action", { type: "string", default: "init" })
           .option("config", { type: "string", describe: "config file path" })
           .option("base-url", { type: "string", describe: "YApi base URL" })
+          .option("login-type", {
+            type: "string",
+            choices: ["site", "ldap"],
+            describe: "login type (default: site)",
+          })
           .option("auth-mode", { type: "string", describe: "token or global" })
           .option("email", { type: "string", describe: "login email for global mode" })
           .option("password", { type: "string", describe: "login password for global mode" })
@@ -314,6 +349,11 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
           .option("base-url", { type: "string" })
           .option("token", { type: "string" })
           .option("project-id", { type: "string" })
+          .option("login-type", {
+            type: "string",
+            choices: ["site", "ldap"],
+            describe: "login type (default: site)",
+          })
           .option("auth-mode", { type: "string" })
           .option("email", { type: "string" })
           .option("password", { type: "string" })
@@ -335,6 +375,11 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
           .option("base-url", { type: "string" })
           .option("token", { type: "string" })
           .option("project-id", { type: "string" })
+          .option("login-type", {
+            type: "string",
+            choices: ["site", "ldap"],
+            describe: "login type (default: site)",
+          })
           .option("auth-mode", { type: "string" })
           .option("email", { type: "string" })
           .option("password", { type: "string" })
@@ -358,6 +403,11 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
           .option("base-url", { type: "string" })
           .option("token", { type: "string" })
           .option("project-id", { type: "string" })
+          .option("login-type", {
+            type: "string",
+            choices: ["site", "ldap"],
+            describe: "login type (default: site)",
+          })
           .option("auth-mode", { type: "string" })
           .option("email", { type: "string" })
           .option("password", { type: "string" })
@@ -382,6 +432,11 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
           .option("base-url", { type: "string" })
           .option("token", { type: "string" })
           .option("project-id", { type: "string" })
+          .option("login-type", {
+            type: "string",
+            choices: ["site", "ldap"],
+            describe: "login type (default: site)",
+          })
           .option("auth-mode", { type: "string" })
           .option("email", { type: "string" })
           .option("password", { type: "string" })
@@ -410,6 +465,11 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
           .option("base-url", { type: "string" })
           .option("token", { type: "string" })
           .option("project-id", { type: "string" })
+          .option("login-type", {
+            type: "string",
+            choices: ["site", "ldap"],
+            describe: "login type (default: site)",
+          })
           .option("auth-mode", { type: "string" })
           .option("email", { type: "string" })
           .option("password", { type: "string" })
@@ -450,6 +510,11 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
           .option("base-url", { type: "string" })
           .option("token", { type: "string" })
           .option("project-id", { type: "string" })
+          .option("login-type", {
+            type: "string",
+            choices: ["site", "ldap"],
+            describe: "login type (default: site)",
+          })
           .option("auth-mode", { type: "string" })
           .option("email", { type: "string" })
           .option("password", { type: "string" })
@@ -473,14 +538,27 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
           .option("base-url", { type: "string" })
           .option("token", { type: "string" })
           .option("project-id", { type: "string", describe: "project id (required)" })
+          .option("login-type", {
+            type: "string",
+            choices: ["site", "ldap"],
+            describe: "login type (default: site)",
+          })
           .option("auth-mode", { type: "string" })
           .option("email", { type: "string" })
           .option("password", { type: "string" })
           .option("cookie", { type: "string" })
           .option("token-param", { type: "string", default: "token" })
           .option("timeout", { type: "number", default: 30000 })
-          .option("type", { type: "string", describe: "export format: json, swagger, html", default: "json" })
-          .option("q", { type: "string", describe: "status filter: all, done, undone", default: "all" })
+          .option("type", {
+            type: "string",
+            describe: "export format: json, swagger, html",
+            default: "json",
+          })
+          .option("q", {
+            type: "string",
+            describe: "status filter: all, done, undone",
+            default: "all",
+          })
           .option("name", { type: "string", describe: "output file path" })
           .option("id", { type: "string", describe: "project id (alias)" })
           .option("no-pretty", { type: "boolean" }),
@@ -498,6 +576,11 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
           .option("base-url", { type: "string" })
           .option("token", { type: "string" })
           .option("project-id", { type: "string", describe: "project id (required)" })
+          .option("login-type", {
+            type: "string",
+            choices: ["site", "ldap"],
+            describe: "login type (default: site)",
+          })
           .option("auth-mode", { type: "string" })
           .option("email", { type: "string" })
           .option("password", { type: "string" })
@@ -522,6 +605,11 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
           .option("token", { type: "string" })
           .option("project-id", { type: "string", describe: "project id" })
           .option("group-id", { type: "string", describe: "group id" })
+          .option("login-type", {
+            type: "string",
+            choices: ["site", "ldap"],
+            describe: "login type (default: site)",
+          })
           .option("auth-mode", { type: "string" })
           .option("email", { type: "string" })
           .option("password", { type: "string" })
@@ -544,6 +632,11 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
           .option("config", { type: "string" })
           .option("base-url", { type: "string" })
           .option("token", { type: "string" })
+          .option("login-type", {
+            type: "string",
+            choices: ["site", "ldap"],
+            describe: "login type (default: site)",
+          })
           .option("auth-mode", { type: "string" })
           .option("email", { type: "string" })
           .option("password", { type: "string" })
@@ -565,6 +658,11 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
           .option("config", { type: "string" })
           .option("base-url", { type: "string" })
           .option("token", { type: "string" })
+          .option("login-type", {
+            type: "string",
+            choices: ["site", "ldap"],
+            describe: "login type (default: site)",
+          })
           .option("auth-mode", { type: "string" })
           .option("email", { type: "string" })
           .option("password", { type: "string" })
@@ -592,6 +690,11 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
           .option("base-url", { type: "string" })
           .option("token", { type: "string" })
           .option("project-id", { type: "string" })
+          .option("login-type", {
+            type: "string",
+            choices: ["site", "ldap"],
+            describe: "login type (default: site)",
+          })
           .option("auth-mode", { type: "string" })
           .option("email", { type: "string" })
           .option("password", { type: "string" })
@@ -624,6 +727,11 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
           .option("base-url", { type: "string" })
           .option("token", { type: "string" })
           .option("project-id", { type: "string" })
+          .option("login-type", {
+            type: "string",
+            choices: ["site", "ldap"],
+            describe: "login type (default: site)",
+          })
           .option("auth-mode", { type: "string" })
           .option("email", { type: "string" })
           .option("password", { type: "string" })
@@ -638,8 +746,14 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
           .option("mermaid-classic", { type: "boolean", describe: "render with classic look" })
           .option("mermaid-hand-drawn-seed", { type: "number", describe: "hand-drawn seed" })
           .option("force", { type: "boolean", describe: "sync all files even if unchanged" })
-          .option("watch", { type: "boolean", describe: "watch md files and re-sync on change (Ctrl+C to stop)" })
-          .option("watch-debounce-ms", { type: "number", describe: "debounce window for watch (default: 500)" })
+          .option("watch", {
+            type: "boolean",
+            describe: "watch md files and re-sync on change (Ctrl+C to stop)",
+          })
+          .option("watch-debounce-ms", {
+            type: "number",
+            describe: "debounce window for watch (default: 500)",
+          })
           // bind-specific options
           .option("name", { type: "string", describe: "binding name (for bind actions)" })
           .option("catid", { type: "string", describe: "YApi category id" })
@@ -682,14 +796,30 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
     .option("path", { type: "string", describe: "API path (e.g., /api/interface/get)" })
     .option("url", { type: "string", describe: "full URL (overrides base-url/path)" })
     .option("method", { type: "string", describe: "HTTP method (default: GET)" })
-    .option("query", { type: "string", array: true, describe: "query param key=value (repeatable)" })
-    .option("header", { type: "string", array: true, describe: "request header Header:Value (repeatable)" })
+    .option("query", {
+      type: "string",
+      array: true,
+      describe: "query param key=value (repeatable)",
+    })
+    .option("header", {
+      type: "string",
+      array: true,
+      describe: "request header Header:Value (repeatable)",
+    })
     .option("data", { type: "string", describe: "request body (JSON or text)" })
     .option("data-file", { type: "string", describe: "request body file" })
-    .option("config", { type: "string", describe: "config file path (default: ~/.yapi/config.toml)" })
+    .option("config", {
+      type: "string",
+      describe: "config file path (default: ~/.yapi/config.toml)",
+    })
     .option("base-url", { type: "string", describe: "YApi base URL" })
     .option("token", { type: "string", describe: "project token (supports projectId:token)" })
     .option("project-id", { type: "string", describe: "select token for project" })
+    .option("login-type", {
+      type: "string",
+      choices: ["site", "ldap"],
+      describe: "login type (default: site)",
+    })
     .option("auth-mode", { type: "string", describe: "token or global" })
     .option("email", { type: "string", describe: "login email for global mode" })
     .option("password", { type: "string", describe: "login password for global mode" })
@@ -712,7 +842,7 @@ export async function main(rawArgs = hideBin(process.argv)): Promise<number> {
     .option("login-url", { type: "string", describe: "page URL for browser login" })
     .option("browser", { type: "boolean", describe: "force browser login" });
 
-  const argv = await parser.parse() as Record<string, unknown>;
+  const argv = (await parser.parse()) as Record<string, unknown>;
 
   if (commandHandled) {
     return (process.exitCode as number) ?? 0;
@@ -733,19 +863,23 @@ function isDirectExecution(): boolean {
   // CJS check (compiled output is CommonJS): true when this module is the entry point.
   // Tests import { main } and call it directly, so require.main !== module there.
   try {
-    return typeof require !== "undefined" && typeof module !== "undefined" && require.main === module;
+    return (
+      typeof require !== "undefined" && typeof module !== "undefined" && require.main === module
+    );
   } catch {
     return false;
   }
 }
 
 if (isDirectExecution()) {
-  main().then((code) => {
-    if (process.exitCode === undefined || process.exitCode === null) {
-      process.exitCode = code;
-    }
-  }).catch((error) => {
-    console.error(error instanceof Error ? error.stack || error.message : String(error));
-    process.exitCode = 1;
-  });
+  main()
+    .then((code) => {
+      if (process.exitCode === undefined || process.exitCode === null) {
+        process.exitCode = code;
+      }
+    })
+    .catch((error) => {
+      console.error(error instanceof Error ? error.stack || error.message : String(error));
+      process.exitCode = 1;
+    });
 }

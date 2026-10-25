@@ -1,10 +1,6 @@
 import fs from "fs";
 import type { Options } from "../types";
-import {
-  globalConfigPath,
-  parseSimpleToml,
-  resolveToken,
-} from "../utils";
+import { globalConfigPath, parseSimpleToml, resolveToken } from "../utils";
 import { buildUrl, fetchWithTimeout } from "../http";
 import { YApiAuthService } from "../../services/yapi/auth";
 
@@ -33,7 +29,8 @@ export async function runExport(options: Options): Promise<number> {
   }
 
   const status = (options.q || "all").toLowerCase();
-  const output = options.name || `yapi-export-${projectId}.${format === "swagger" ? "html" : format}`;
+  const output =
+    options.name || `yapi-export-${projectId}.${format === "swagger" ? "html" : format}`;
 
   // Resolve auth
   const rawToken = options.token || config.token || "";
@@ -56,6 +53,7 @@ export async function runExport(options: Options): Promise<number> {
     const email = options.email || config.email || "";
     const password = options.password || config.password || "";
     const authService = new YApiAuthService(baseUrl, email, password, "warn", {
+      loginType: options.loginType || config.login_type,
       timeoutMs: options.timeout || 30000,
     });
     const cachedCookie = authService.getCachedCookieHeader();
@@ -87,7 +85,11 @@ export async function runExport(options: Options): Promise<number> {
   );
 
   try {
-    const response = await fetchWithTimeout(url, { method: "GET", headers }, options.timeout || 30000);
+    const response = await fetchWithTimeout(
+      url,
+      { method: "GET", headers },
+      options.timeout || 30000,
+    );
     const text = await response.text();
 
     fs.writeFileSync(output, text, "utf8");
